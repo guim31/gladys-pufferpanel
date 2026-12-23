@@ -131,9 +131,9 @@ su motivo en rojo.
   eliminado.
 - **Estado «Inaccesible»**: el panel responde pero no alcanza el nodo del servidor.
 - **Ningún servidor en la pestaña Descubrimiento**: su cuenta no ve ningún servidor.
-- PufferPanel ignora un arranque enviado mientras termina aún la ejecución anterior (uno o dos
-  segundos): el estado muestra entonces **Arrancando** hasta 90 segundos, luego **Detenido**. Envíe
-  la orden de nuevo.
+- PufferPanel a veces ignora un arranque, o el arranque de un reinicio, enviado mientras termina aún
+  la ejecución anterior: la integración lo envía de nuevo una vez, unos segundos después. Si el
+  servidor sigue sin arrancar, el estado vuelve a **Detenido** a los 90 segundos.
 - Los registros de la integración (Integraciones → PufferPanel → Registros) dicen qué falló;
   `LOG_LEVEL=debug` muestra cada lectura.
 

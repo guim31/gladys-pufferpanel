@@ -133,9 +133,10 @@ seinen Grund in Rot.
 - **„im Panel nicht gefunden (PufferPanel 3 nötig)“**: ein PufferPanel 2 oder ein gelöschter Server.
 - **Zustand „Unerreichbar“**: Das Panel antwortet, erreicht aber den Node des Servers nicht.
 - **Kein Server im Tab Entdecken**: Dein Konto sieht keinen Server.
-- PufferPanel ignoriert einen Start, der gesendet wird, während es den vorigen Lauf noch beendet
-  (ein, zwei Sekunden): Der Zustand zeigt dann bis zu 90 Sekunden **Startet**, dann **Gestoppt**.
-  Sende den Befehl erneut.
+- PufferPanel ignoriert manchmal einen Start oder den Start eines Neustarts, der gesendet wird,
+  während es den vorigen Lauf noch beendet: Die Integration sendet ihn einmal erneut, ein paar
+  Sekunden später. Startet der Server immer noch nicht, zeigt der Zustand nach 90 Sekunden wieder
+  **Gestoppt**.
 - Die Protokolle der Integration (Integrationen → PufferPanel → Protokolle) sagen, was fehlschlug;
   `LOG_LEVEL=debug` zeigt jede Abfrage.
 

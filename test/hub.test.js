@@ -344,8 +344,24 @@ test('the switch starts and stops the server, and shows the order at once', asyn
     w.panel.requests
       .filter((r) => r.method === 'POST' && /\/(start|stop)$/.test(r.path))
       .map((r) => r.path.split('/').pop()),
-    ['start', 'stop'],
+    ['start', 'start', 'stop'], // the first start, ignored, was sent again
   );
+});
+
+test('a start or restart the panel ignored is sent again, once', async (t) => {
+  const w = await world(t);
+  await running(w);
+  // The panel stops the server but drops the start of the restart.
+  w.panel.start = () => {};
+  await w.fake.sceneAction('restart_server', { device: deviceId(w.gladys, w.server) });
+  await tick(w, 5_000);
+  assert.equal(state(w, 'state'), 'Starting');
+  const starts = () =>
+    w.panel.requests.filter((r) => r.method === 'POST' && r.path.endsWith('/start')).length;
+  assert.equal(starts(), 1, 'sent again');
+  await tick(w, 5_000);
+  assert.equal(starts(), 1, 'once');
+  assert.equal(crashes(w), 0);
 });
 
 test('an order that never shows is given up after 90 s', async (t) => {

@@ -122,8 +122,9 @@ red.
 - **"not found on the panel (PufferPanel 3 needed)"**: a PufferPanel 2, or a server deleted.
 - **State "Unreachable"**: the panel answers but cannot reach the node of the server.
 - **No server in the Discovery tab**: your account sees no server.
-- PufferPanel ignores a start sent while it is still ending the previous run (a second or two):
-  the state then shows **Starting** for up to 90 seconds, then **Stopped**. Send the order again.
+- PufferPanel sometimes ignores a start, or the start of a restart, sent while it is still ending
+  the previous run: the integration sends it again once, a few seconds later. If the server still
+  does not start, the state goes back to **Stopped** after 90 seconds.
 - The logs of the integration (Integrations → PufferPanel → Logs) say what failed;
   `LOG_LEVEL=debug` shows every reading.
 

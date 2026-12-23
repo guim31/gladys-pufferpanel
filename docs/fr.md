@@ -132,9 +132,9 @@ raison en rouge.
   supprimé.
 - **État « Injoignable »** : le panneau répond mais ne joint pas le nœud du serveur.
 - **Aucun serveur dans l'onglet Découverte** : votre compte ne voit aucun serveur.
-- PufferPanel ignore un démarrage envoyé pendant qu'il termine encore l'exécution précédente (une ou
-  deux secondes) : l'état affiche alors **Démarrage** jusqu'à 90 secondes, puis **Arrêté**.
-  Renvoyez l'ordre.
+- PufferPanel ignore parfois un démarrage, ou le démarrage d'un redémarrage, envoyé pendant qu'il
+  termine encore l'exécution précédente : l'intégration le renvoie une fois, quelques secondes plus
+  tard. Si le serveur ne démarre toujours pas, l'état revient à **Arrêté** au bout de 90 secondes.
 - Les logs de l'intégration (Intégrations → PufferPanel → Logs) disent ce qui a échoué ;
   `LOG_LEVEL=debug` montre chaque lecture.
 

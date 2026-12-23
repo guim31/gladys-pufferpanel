@@ -76,8 +76,8 @@ Gladys instance (the tests use the fake Gladys of the SDK). Feedback welcome in 
 - Players only for the servers the panel can query (Minecraft).
 - A game shut down from inside (an admin in the game, a plugin) counts as an unexpected stop;
   without the console permission, a stop from the panel too.
-- PufferPanel 3.0.9 ignores a start (or the start of a restart) sent within a second or two of the
-  end of the previous run: the state shows "Starting" for up to 90 s, then "Stopped".
+- PufferPanel 3.0.9 sometimes ignores a start (or the start of a restart) sent while it ends the
+  previous run, answering 202 all the same: the integration sends it again once, 4 s later.
 - Up to 500 servers per client. No files, backups, schedules or users.
 
 ## Development

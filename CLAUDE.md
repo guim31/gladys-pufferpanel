@@ -289,7 +289,8 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   sans effet ; `restart` d'un serveur arrêté le démarre.
 - **Course du panneau** : un `start` (ou le start d'un `restart`) envoyé une seconde après la fin
   d'une exécution échoue côté panneau (« Error restarting server: server running ») tout en
-  répondant 202 : l'état affiché « Démarrage » retombe après 90 s.
+  répondant 202 (vu aussi sur un `restart` 5 s après un démarrage) : `retryStart` renvoie un
+  `start` une fois, 4 s après l'ordre, si le serveur est toujours arrêté.
 - Image Docker officielle sans Docker ni bash : `PUFFER_PLATFORM=` (vide) pour démarrer sans
   socket Docker, `PUFFER_DOCKER_DISALLOWHOST=false` et `PUFFER_SECURITY_DISABLEUNSHARE=true` pour
   l'environnement `host`, un `/bin/bash` qui relaie à `sh`, et une commande sans guillemets (le

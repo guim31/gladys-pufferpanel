@@ -43,6 +43,15 @@ async function until(hub, check, timeoutMs = 60_000) {
   }
 }
 
+/**
+ * Wait until the server is stopped, then a moment more: PufferPanel 3.0.9
+ * ignores a start sent while it ends the previous run (checked).
+ */
+async function stopped(hub, record) {
+  await until(hub, () => record.state === 'offline');
+  await pause(3_000);
+}
+
 const config = (extra = {}) => ({
   panel_url: PUFFERPANEL_URL,
   client_id: PUFFERPANEL_CLIENT_ID,
@@ -80,7 +89,7 @@ test(
       // A clean starting point: stopped.
       if (record.state === 'running') {
         await fake.sceneAction('kill_server', { device: id });
-        await until(hub, () => record.state === 'offline');
+        await stopped(hub, record);
       }
       const baseCrashes = crashes();
 
@@ -99,7 +108,7 @@ test(
       const read = await fake.sceneAction('read_server', { device: id });
       assert.equal(read.data.outputs.running, true);
       assert.equal((await fake.sceneAction('stop_server', { device: id })).success, true);
-      await until(hub, () => record.state === 'offline');
+      await stopped(hub, record);
       assert.equal(crashes(), baseCrashes);
 
       // A console command to a stopped server: red, in four languages.
@@ -111,7 +120,7 @@ test(
       await fake.sceneAction('start_server', { device: id });
       await until(hub, () => record.state === 'running');
       await fake.sceneAction('send_command', { device: id, command: 'stop' });
-      await until(hub, () => record.state === 'offline');
+      await stopped(hub, record);
       assert.equal(crashes(), baseCrashes, 'a typed stop');
 
       // A restart from Gladys: started again, no crash.
@@ -128,7 +137,7 @@ test(
 
       // A real crash: the game exits with an error code, nobody ordered it.
       await fake.sceneAction('send_command', { device: id, command: 'crash' });
-      await until(hub, () => record.state === 'offline');
+      await stopped(hub, record);
       assert.equal(crashes(), baseCrashes + 1, 'the crash is seen');
 
       // Kill. (The panel ignores a start sent while it ends the previous run.)
@@ -136,7 +145,7 @@ test(
       await fake.sceneAction('start_server', { device: id });
       await until(hub, () => record.state === 'running');
       await fake.sceneAction('kill_server', { device: id });
-      await until(hub, () => record.state === 'offline');
+      await stopped(hub, record);
       assert.equal(crashes(), baseCrashes + 1, 'a kill is an order');
 
       // The players of the "Minecraft" server.

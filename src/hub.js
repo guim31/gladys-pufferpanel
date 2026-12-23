@@ -73,6 +73,8 @@ export const HUB_TIMINGS = {
   // An order of Gladys this much older than the previous reading still
   // explains a stop (clock and cycle margins).
   orderMarginMs: 60_000,
+  // A start the panel ignored is sent again after this long (see retryStart).
+  retryStartMs: 4_000,
   // Servers read at the same time.
   concurrency: 4,
 };
@@ -504,6 +506,7 @@ export class PanelHub {
     }
     this.resolved(`server-${id}`);
     await this.applyState(record, state);
+    await this.retryStart(record, state);
     await this.publishStates(record);
     return record.shownState !== before;
   }
@@ -582,6 +585,32 @@ export class PanelHub {
       }
     }
     record.shownState = this.shown(record, state, now, starts);
+  }
+
+  /**
+   * PufferPanel 3.0.9 answers 202 to a start (or the start of a restart) sent
+   * while it is still ending the previous run, then does nothing ("Error
+   * restarting server: server running", checked): a start or restart of
+   * Gladys still not running a few seconds later is sent again, once.
+   */
+  async retryStart(record, state) {
+    const { pending, order } = record;
+    if (
+      state !== 'offline' ||
+      !pending ||
+      pending.retried ||
+      !['start', 'restart'].includes(pending.signal) ||
+      this.now() - order.at < this.timings.retryStartMs
+    ) {
+      return;
+    }
+    pending.retried = true;
+    try {
+      await this.client.power(record.server.id, 'start');
+      logger.info(`${this.label(record)}: start sent again (the panel ignored the first one)`);
+    } catch (err) {
+      this.problem(`retry-${record.server.id}`, `${this.label(record)}: ${err.message}`);
+    }
   }
 
   /** The new console lines of a server, null when the console cannot be read. */
