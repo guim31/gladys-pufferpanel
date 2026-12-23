@@ -1,0 +1,60 @@
+{
+  "note": "GET /api/servers?limit=100&page=1",
+  "status": 200,
+  "body": {
+    "servers": [
+      {
+        "id": "c9d0e1f2",
+        "name": "Minecraft lobby",
+        "node": {
+          "id": 0,
+          "name": "LocalNode",
+          "publicHost": "localhost",
+          "publicPort": 8080,
+          "sftpPort": 5657,
+          "isLocal": true
+        },
+        "ip": "192.0.2.21",
+        "port": 25565,
+        "type": "test",
+        "canGetStatus": true
+      },
+      {
+        "id": "b5c6d7e8",
+        "name": "Second game",
+        "node": {
+          "id": 0,
+          "name": "LocalNode",
+          "publicHost": "localhost",
+          "publicPort": 8080,
+          "sftpPort": 5657,
+          "isLocal": true
+        },
+        "ip": "0.0.0.0",
+        "type": "test",
+        "canGetStatus": true
+      },
+      {
+        "id": "a1b2c3d4",
+        "name": "Test game",
+        "node": {
+          "id": 0,
+          "name": "LocalNode",
+          "publicHost": "localhost",
+          "publicPort": 8080,
+          "sftpPort": 5657,
+          "isLocal": true
+        },
+        "ip": "0.0.0.0",
+        "type": "test",
+        "canGetStatus": true
+      }
+    ],
+    "paging": {
+      "page": 1,
+      "pageSize": 100,
+      "maxSize": 100,
+      "total": 3
+    }
+  }
+}

@@ -30,6 +30,21 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration holds and where:
+
+- **Secrets**: the client ID and secret of a PufferPanel OAuth2 client, kept
+  by Gladys in the configuration of the integration; the bearer token the
+  panel gives in exchange (one hour), in memory only. Neither is written to
+  `/data` nor to the logs, nor are the console commands sent from scenes
+  (they may hold a password).
+- **`/data`**: nothing.
+- **Network**: only the panel address entered in the configuration
+  (`/oauth2/token` and `/api/servers/…`), in HTTP or HTTPS; a self-signed
+  certificate is accepted only when the option is on. The client acts with
+  the permissions of its account: it can start, stop and restart its
+  servers, and kill them or type console commands only when the
+  configuration allows it.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
 and the third-party services and devices the integration talks to.

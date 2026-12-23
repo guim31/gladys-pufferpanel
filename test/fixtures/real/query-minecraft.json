@@ -1,0 +1,12 @@
+{
+  "note": "GET /query of a running \"minecraft\" server (fake Server List Ping)",
+  "status": 200,
+  "body": {
+    "minecraft": {
+      "numPlayers": 2,
+      "maxPlayers": 20,
+      "version": "1.21.4",
+      "players": ["Steve", "Alex"]
+    }
+  }
+}
