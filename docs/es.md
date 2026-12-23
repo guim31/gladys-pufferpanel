@@ -6,7 +6,7 @@ servidor arranca o se detiene inesperadamente, acciones de escena y un widget de
 En casa o en un servidor alquilado: la API es la misma.
 
 Probada con un PufferPanel 3.0.9 real (arranque, parada, reinicio, parada forzada, consola, un
-fallo real, los jugadores de un servidor Minecraft). Sus comentarios son bienvenidos en
+fallo real, los jugadores de un servidor Minecraft simulado por un juego falso, no uno real). Sus comentarios son bienvenidos en
 [GitHub](https://github.com/guim31/gladys-pufferpanel/issues).
 
 ## Requisitos

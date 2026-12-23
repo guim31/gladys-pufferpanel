@@ -163,3 +163,16 @@ test('a widget button that fails is red, in four languages', async (t) => {
   assert.equal(ack.success, false);
   assert.match(ack.error.fr, /n'est plus sur le panneau/);
 });
+
+test('the widget shows the names given in Gladys', async (t) => {
+  const w = await world(t);
+  const [survival] = w.panel.servers;
+  await w.fake.deviceUpdated({
+    ...w.fake.discoveredDevices[0],
+    name: 'Kids server',
+  });
+  const { components } = await content(w);
+  assert.equal(components[1].items[0].label, 'Kids server');
+  const ack = await w.fake.widgetAction(WIDGET_KEY, 'stop', { server: survival.id }, {});
+  assert.equal(ack.data.message.en, 'Stop sent to Kids server');
+});

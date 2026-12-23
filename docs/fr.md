@@ -6,7 +6,7 @@ un serveur démarre ou s'arrête de façon inattendue, des actions de scène et 
 bord. À la maison ou sur un serveur loué : l'API est la même.
 
 Testée contre un vrai PufferPanel 3.0.9 (démarrage, arrêt, redémarrage, arrêt forcé, console, un
-vrai plantage, les joueurs d'un serveur Minecraft). Vos retours sont les bienvenus sur
+vrai plantage, les joueurs d'un serveur Minecraft simulé par un faux jeu, pas un vrai). Vos retours sont les bienvenus sur
 [GitHub](https://github.com/guim31/gladys-pufferpanel/issues).
 
 ## Prérequis

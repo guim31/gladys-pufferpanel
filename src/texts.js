@@ -140,6 +140,12 @@ export const ACTION_TEXT = {
     de: 'Konsolenbefehle sind in der Konfiguration der Integration deaktiviert.',
     es: 'Los comandos de consola están desactivados en la configuración de la integración.',
   },
+  unknownAction: {
+    en: 'Unknown button: refresh the dashboard.',
+    fr: 'Bouton inconnu : rechargez le tableau de bord.',
+    de: 'Unbekannte Taste: Lade das Dashboard neu.',
+    es: 'Botón desconocido: recargue el panel de control.',
+  },
   installing: {
     en: 'The server is installing: wait for the end of the installation.',
     fr: "Le serveur s'installe : attendez la fin de l'installation.",

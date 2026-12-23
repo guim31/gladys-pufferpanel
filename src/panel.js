@@ -159,14 +159,20 @@ export function parseConsole(body) {
   if (typeof body?.epoch !== 'number') {
     throw new PanelError(ERROR_KINDS.PROTOCOL, 'Unexpected console answer');
   }
-  // Go encodes the bytes of the console in base64.
+  // Go encodes the bytes of the console in base64. The console is a TTY: a
+  // prompt left without a newline ("> " of a Minecraft server) glues the
+  // next daemon message to it, so each one is put back on its own line;
+  // colour codes and carriage returns go.
   const text =
     typeof body.logs === 'string' ? Buffer.from(body.logs, 'base64').toString('utf8') : '';
   return {
     epoch: body.epoch,
     lines: text
+      .replace(/\[DAEMON\] /g, '\n[DAEMON] ')
+      // eslint-disable-next-line no-control-regex
+      .replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
       .split('\n')
-      .map((line) => line.replace(/\r$/, ''))
+      .map((line) => line.replace(/\r/g, ''))
       .filter((line) => line !== ''),
   };
 }

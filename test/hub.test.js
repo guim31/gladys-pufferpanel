@@ -163,6 +163,128 @@ test('a stop seen before the daemon writes its exit line: counted once, at once'
   assert.equal(starts(w), 3);
 });
 
+test('the end written between the status and the console of one reading is counted once', async (t) => {
+  const w = await world(t);
+  await running(w);
+  // The status still says running; the console already has the whole stop.
+  w.panel.write(
+    w.server,
+    '[DAEMON] Server was told to stop',
+    'stop\r',
+    '[DAEMON] Running post-execution steps',
+  );
+  await tick(w);
+  w.server.state = 'offline';
+  await tick(w);
+  assert.equal(crashes(w), 0, 'an ordered stop');
+  w.panel.start(w.server);
+  await tick(w);
+  w.panel.write(w.server, 'Boom\r', '[DAEMON] Running post-execution steps');
+  await tick(w);
+  w.server.state = 'offline';
+  await tick(w);
+  assert.equal(crashes(w), 1, 'a crash, once');
+});
+
+test('a prompt of the game glued to the daemon lines hides no order', async (t) => {
+  const w = await world(t);
+  await running(w);
+  // A Minecraft console leaves "> " without a newline (JLine).
+  w.panel.write(w.server, '> [DAEMON] Server was told to stop', '> stop\r');
+  w.panel.write(w.server, '> [DAEMON] Running post-execution steps');
+  w.server.state = 'offline';
+  await tick(w);
+  assert.equal(crashes(w), 0);
+  w.panel.start(w.server);
+  await tick(w);
+  // A stop typed after the prompt is an order too.
+  w.panel.write(w.server, '> stop\r', '[DAEMON] Running post-execution steps');
+  w.server.state = 'offline';
+  await tick(w);
+  assert.equal(crashes(w), 0);
+});
+
+test('a stop of Gladys hidden from the console still is no crash, once', async (t) => {
+  const w = await world(t);
+  await running(w);
+  w.panel.stop = (server) => {
+    // The game garbles the daemon line: only the end is seen.
+    w.panel.write(server, 'Saving\r');
+    w.panel.exit(server);
+  };
+  await w.fake.sceneAction('stop_server', { device: deviceId(w.gladys, w.server) });
+  await tick(w);
+  assert.equal(crashes(w), 0);
+  w.panel.start(w.server);
+  await tick(w);
+  w.panel.crash(w.server);
+  await tick(w);
+  assert.equal(crashes(w), 1, 'the order explained one end only');
+});
+
+test('a failed post-execution step is the same end, not a second crash', async (t) => {
+  const w = await world(t);
+  await running(w);
+  w.panel.write(w.server, 'Boom\r', '[DAEMON] Running post-execution steps');
+  w.panel.write(w.server, '[DAEMON] Failed to run post-execution steps');
+  w.server.state = 'offline';
+  await tick(w);
+  assert.equal(crashes(w), 1);
+});
+
+test('the console permission is per server', async (t) => {
+  const open = makeServer({ name: 'Open' });
+  const closed = makeServer({ name: 'Closed', consoleStatus: 403 });
+  const w = await world(t, { servers: [open, closed] });
+  w.panel.start(open);
+  w.panel.start(closed);
+  await tick(w);
+  w.panel.stop(open);
+  w.panel.stop(closed);
+  await tick(w);
+  assert.deepEqual(
+    events(w, TRIGGERS.SERVER_CRASHED).map((e) => e.server),
+    ['Closed'],
+    'only the server without console cannot tell a stop',
+  );
+  const ack = await w.fake.action('test_connection', {});
+  assert.match(ack.data.message.en, /console not readable/);
+});
+
+test('no permission for the figures: the state is still read', async (t) => {
+  const w = await world(t, { servers: [makeServer({ name: 'Survival', statsStatus: 403 })] });
+  await running(w);
+  assert.equal(state(w, 'state'), 'Running');
+  assert.equal(state(w, 'power'), 1);
+});
+
+test('a server gone from the panel shows it is unreachable', async (t) => {
+  const w = await world(t);
+  await running(w);
+  w.panel.servers.shift();
+  await tick(w);
+  assert.equal(state(w, 'state'), 'Unreachable');
+  assert.deepEqual(w.fake.transports.at(-1), {
+    device_external_id: deviceId(w.gladys, w.server),
+    transport: 'unreachable',
+  });
+});
+
+test('read_server is red when the panel or the node does not answer', async (t) => {
+  const w = await world(t);
+  await running(w);
+  w.panel.nodeDown = true;
+  const node = await w.fake.sceneAction('read_server', { device: deviceId(w.gladys, w.server) });
+  assert.equal(node.success, false);
+  assert.equal(node.error.fr, 'Survival : le panneau ne joint pas le nœud du serveur');
+  w.panel.nodeDown = false;
+  w.panel.down = true;
+  await tick(w);
+  const down = await w.fake.sceneAction('read_server', { device: deviceId(w.gladys, w.server) });
+  assert.equal(down.success, false);
+  assert.match(down.error.en, /panel unreachable/);
+});
+
 test('a crash the panel restarted at once (autorecover): crashed, then started', async (t) => {
   const w = await world(t);
   await running(w);

@@ -167,6 +167,9 @@ export class FakePanel {
         installing: server.state === 'installing',
       });
     }
+    if (what === 'stats' && server.statsStatus) {
+      return empty(server.statsStatus);
+    }
     if (what === 'stats') {
       const running = server.state === 'running';
       return json(200, { cpu: running ? server.cpu : 0, memory: running ? server.memoryBytes : 0 });
@@ -241,8 +244,9 @@ export class FakePanel {
   }
 
   consoleLog(server, target) {
-    if (this.consoleStatus !== 200) {
-      return empty(this.consoleStatus);
+    const status = server.consoleStatus ?? this.consoleStatus;
+    if (status !== 200) {
+      return empty(status);
     }
     const since = Number(target.searchParams.get('time') ?? 0);
     const text = server.console

@@ -80,12 +80,13 @@ export const HUB_TIMINGS = {
 // "time" far in the future: the console answers no line, only its epoch.
 const CONSOLE_NOW = 9e15;
 // The daemon lines of the console (checked on PufferPanel 3.0.9).
-const START_LINE = /^\[DAEMON\] Starting server\b/;
-const EXIT_LINE = /^\[DAEMON\] (Running|Failed to run) post-execution steps\b/;
-const ORDER_LINE = /^\[DAEMON\] (Server was told to stop|Server killed)\b/;
-// A stop command typed in the console (echoed alone on its line): Minecraft,
-// Source, Rust, Terraria, Valheim...
-const STOP_COMMAND = /^\/?(stop|quit|exit|end|shutdown|restart)\s*$/i;
+// src/panel.js puts every daemon message at the start of its own line.
+const START_LINE = /^\[DAEMON\] Starting server\s*$/;
+const EXIT_LINE = /^\[DAEMON\] (Running|Failed to run) post-execution steps\s*$/;
+const ORDER_LINE = /^\[DAEMON\] (Server was told to stop|Server killed)\s*$/;
+// A stop command typed in the console (echoed alone on its line, maybe after
+// the prompt of the game): Minecraft, Source, Rust, Terraria, Valheim...
+const STOP_COMMAND = /^(?:[>:]\s*)?\/?(stop|quit|exit|end|shutdown|restart)\s*$/i;
 // Panel errors that are no blip: no retry needed to call the panel down.
 const LASTING = new Set([
   ERROR_KINDS.AUTH,
@@ -141,6 +142,8 @@ export class PanelHub {
     this.followUps = new Set();
     this.cycle = null;
     this.stopped = false;
+    /** Records of the servers that left the panel, to mark unreachable. */
+    this.gone = [];
     /** Problems already logged, by key: repeats go to debug. */
     this.warned = new Set();
   }
@@ -153,8 +156,6 @@ export class PanelHub {
       error: null,
       downSince: null,
       retryTimer: null,
-      /** Whether the console can be read: null until tried. */
-      console: null,
     };
   }
 
@@ -317,6 +318,7 @@ export class PanelHub {
       );
       widget ||= results.some(Boolean);
     }
+    await this.publishGone();
     await this.publishDevices();
     await this.afterChanges(widget);
   }
@@ -408,10 +410,31 @@ export class PanelHub {
       if (!seen.has(id)) {
         logger.info(`${this.label(record)}: no longer on the panel`);
         this.records.delete(id);
+        this.gone.push(record);
         changed = true;
       }
     }
     return changed;
+  }
+
+  /** A device whose server left the panel shows it, instead of its last state. */
+  async publishGone() {
+    for (const record of this.gone.splice(0)) {
+      record.state = null;
+      record.shownState = 'unreachable';
+      await this.publishStates(record);
+      const externalId = deviceIds(this.gladys, record.server.id).device;
+      if (this.createdDevices().has(externalId)) {
+        try {
+          await this.gladys.publishTransports([
+            { external_id: externalId, transport: DEVICE_TRANSPORTS.UNREACHABLE },
+          ]);
+        } catch (err) {
+          this.problem('transports', `Transports refused: ${err.message}`);
+        }
+      }
+      this.transports.delete(externalId);
+    }
   }
 
   newRecord(server) {
@@ -434,8 +457,10 @@ export class PanelHub {
       noisyState: null,
       /** The console: the epoch to read from, and whether the current run was ordered to stop. */
       consoleEpoch: null,
+      /** Whether the console of this server can be read: null until tried. */
+      console: null,
       runOrdered: false,
-      skipExit: false,
+      runEnded: false,
     };
   }
 
@@ -455,9 +480,18 @@ export class PanelHub {
         });
       }
       state = await this.client.status(id);
-      record.stats = state === 'running' ? await this.client.stats(id) : null;
+      // Without the permission for the figures, the state is still worth having.
+      const allowed = (err) => {
+        if (err instanceof PanelError && err.kind === ERROR_KINDS.FORBIDDEN) {
+          return null;
+        }
+        throw err;
+      };
+      record.stats = state === 'running' ? await this.client.stats(id).catch(allowed) : null;
       record.players =
-        state === 'running' && record.server.queryable ? await this.client.query(id) : null;
+        state === 'running' && record.server.queryable
+          ? await this.client.query(id).catch(allowed)
+          : null;
     } catch (err) {
       if (!(err instanceof PanelError)) {
         throw err;
@@ -501,29 +535,41 @@ export class PanelHub {
       const lines = await this.consoleSince(record);
       if (lines !== null) {
         ({ exits, starts } = this.scan(record, lines));
-        if (state !== 'running' && previous === 'running' && exits.length === 0) {
+        if (state !== 'running' && previous === 'running' && !record.runEnded) {
           // The process is gone but the daemon has not written its exit line
           // yet (it comes a moment later, checked): this run ended now, with
           // the orders seen so far; its late exit line will be skipped.
           exits.push({ ordered: record.runOrdered });
           record.runOrdered = false;
-          record.skipExit = true;
+          record.runEnded = true;
         }
       }
     }
     if (previous !== null) {
       // The console shows every order, whoever sent it; without it, only
-      // the orders of Gladys are known.
-      const crashed =
-        exits !== null
-          ? exits.some((exit) => !exit.ordered)
-          : previous === 'running' &&
-            state === 'offline' &&
-            !(
-              record.order !== null &&
-              record.order.signal !== 'start' &&
-              record.order.at >= previousAt - this.timings.orderMarginMs
-            );
+      // the orders of Gladys are known. A recent stop, kill or restart of
+      // Gladys explains the first end after it, once, even when a prompt of
+      // the game hid the line of the daemon.
+      const gladysOrder = () => {
+        const { order } = record;
+        if (
+          order === null ||
+          order.used ||
+          order.signal === 'start' ||
+          order.at < previousAt - this.timings.orderMarginMs
+        ) {
+          return false;
+        }
+        order.used = true;
+        return true;
+      };
+      const ended =
+        exits ?? (previous === 'running' && state === 'offline' ? [{ ordered: false }] : []);
+      let crashed = false;
+      for (const exit of ended) {
+        const byGladys = gladysOrder();
+        crashed ||= !exit.ordered && !byGladys;
+      }
       const restarted = state === 'running' && (exits?.length ?? 0) > 0 && starts > 0;
       if (crashed) {
         logger.info(
@@ -540,22 +586,22 @@ export class PanelHub {
 
   /** The new console lines of a server, null when the console cannot be read. */
   async consoleSince(record) {
-    if (this.panel.console === false) {
+    if (record.console === false) {
       return null;
     }
     const first = record.consoleEpoch === null;
     let page;
     try {
       page = await this.client.console(record.server.id, first ? CONSOLE_NOW : record.consoleEpoch);
-      this.panel.console = true;
+      record.console = true;
       this.resolved('console');
     } catch (err) {
       if (!(err instanceof PanelError)) {
         throw err;
       }
       if (err.kind === ERROR_KINDS.FORBIDDEN) {
-        // A user without the console permission: orders of Gladys only.
-        this.panel.console = false;
+        // No console permission on this server: orders of Gladys only.
+        record.console = false;
       }
       this.problem('console', `Console not readable: ${err.message}`);
       return null;
@@ -573,17 +619,16 @@ export class PanelHub {
       if (START_LINE.test(line)) {
         starts += 1;
         record.runOrdered = false;
-        record.skipExit = false;
+        record.runEnded = false;
       } else if (ORDER_LINE.test(line) || STOP_COMMAND.test(line)) {
         record.runOrdered = true;
-      } else if (EXIT_LINE.test(line)) {
-        if (record.skipExit) {
-          // The exit of a run already counted (see applyState).
-          record.skipExit = false;
-          continue;
-        }
+      } else if (EXIT_LINE.test(line) && !record.runEnded) {
+        // Once per run: a "Failed to run post-execution steps" after the
+        // "Running..." line, or the late line of a run already counted
+        // (see applyState), is the same end.
         exits.push({ ordered: record.runOrdered });
         record.runOrdered = false;
+        record.runEnded = true;
       }
     }
     return { exits, starts };
@@ -602,7 +647,7 @@ export class PanelHub {
       (['stop', 'kill'].includes(pending.signal) && state === 'offline') ||
       (pending.signal === 'restart' &&
         state === 'running' &&
-        (starts > 0 || this.panel.console === false));
+        (starts > 0 || record.console === false));
     if (done) {
       record.pending = null;
       return state;
@@ -654,6 +699,15 @@ export class PanelHub {
 
   createdDevices() {
     return new Set((this.gladys.devices ?? []).map((device) => device.external_id));
+  }
+
+  /** The name the user gave the device in Gladys, else the name on the panel. */
+  displayName(record) {
+    const externalId = deviceIds(this.gladys, record.server.id).device;
+    const device = (this.gladys.devices ?? []).find((d) => d.external_id === externalId);
+    return typeof device?.name === 'string' && device.name.trim()
+      ? device.name
+      : record.server.name;
   }
 
   recordOf(externalId) {
@@ -900,9 +954,14 @@ export class PanelHub {
     await this.pollAll();
     const record = this.require(deviceExternalId);
     const language = this.language;
-    // A panel or a node that does not answer: nothing current to hand on.
-    const known = !this.panel.down && record.shownState !== 'unreachable';
-    const live = known && record.state === 'running';
+    // A panel or a node that does not answer: nothing current to hand on (red).
+    if (this.panel.reachable !== true) {
+      throw new ActionFailure(this.panelErrorText());
+    }
+    if (record.error) {
+      throw this.orderError(record, new PanelError(record.error.kind, record.error.message));
+    }
+    const live = record.state === 'running';
     return {
       running: live,
       state: record.shownState === null ? '' : stateText(record.shownState, language),
@@ -922,11 +981,24 @@ export class PanelHub {
     if (this.panel.reachable !== true) {
       throw new ActionFailure(this.panelErrorText());
     }
-    const running = [...this.records.values()].find((record) => record.state === 'running');
-    if (running && this.panel.console === null) {
-      // Tells whether crashes can be told apart from stops (see consoleSince).
-      await this.consoleSince(running);
+    // Tells whether crashes can be told apart from stops (see consoleSince),
+    // without moving the point the console is read from.
+    for (const record of this.records.values()) {
+      if (record.console === null && !record.error) {
+        try {
+          await this.client.console(record.server.id, CONSOLE_NOW);
+          record.console = true;
+        } catch (err) {
+          if (!(err instanceof PanelError)) {
+            throw err;
+          }
+          if (err.kind === ERROR_KINDS.FORBIDDEN) {
+            record.console = false;
+          }
+        }
+      }
     }
+    const consoles = [...this.records.values()].map((record) => record.console);
     const message = {};
     for (const [language, words] of Object.entries(REPORT_TEXT)) {
       const lines = [labelled(this.client.host, words.servers(this.records.size), language)];
@@ -947,8 +1019,10 @@ export class PanelHub {
         }
         lines.push(labelled(record.server.name, parts.join(', '), language));
       }
-      if (this.panel.console !== null) {
-        lines.push(this.panel.console ? words.crashDetection : words.noConsole);
+      if (consoles.includes(false)) {
+        lines.push(words.noConsole);
+      } else if (consoles.includes(true)) {
+        lines.push(words.crashDetection);
       }
       message[language] = lines.join('\n');
     }

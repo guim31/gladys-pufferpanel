@@ -7,7 +7,7 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
 import { FEATURE_KEYS, deviceIds, serverIdOf } from './devices.js';
-import { PanelHub } from './hub.js';
+import { PanelHub, WIDGET_KEY } from './hub.js';
 import { SCENE_ACTIONS } from './scenes.js';
 import { INIT_FAILED } from './texts.js';
 import { WIDGETS } from './widgets.js';
@@ -82,6 +82,12 @@ export function registerHandlers(gladys, options = {}) {
   gladys.onDeviceCreated(whenReady((device) => hub.onDeviceCreated(device)));
   // An updated device ("Update" in the Discovery tab) forgot its states too.
   gladys.onDeviceUpdated(whenReady((device) => hub.onDeviceCreated(device)));
+  // The widget shows the names given in Gladys: a deleted device changes them.
+  gladys.onDeviceDeleted(
+    whenReady(async () => {
+      gladys.requestWidgetRefresh(WIDGET_KEY);
+    }),
+  );
 
   gladys.onConfigUpdated(
     whenReady(async (newConfig) => {

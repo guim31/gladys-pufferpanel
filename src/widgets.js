@@ -105,7 +105,7 @@ const shownSetting = (value) => value !== false && value !== 'false';
 const playersText = (record) =>
   live(record) && record.players ? `${record.players.online}/${record.players.max}` : null;
 
-function stateRow(record, language) {
+function stateRow(hub, record, language) {
   const state = record.shownState;
   const r = live(record);
   const text = state === null ? '…' : stateText(state, language);
@@ -120,18 +120,18 @@ function stateRow(record, language) {
         ].join(' · ')
       : text;
   return {
-    label: fit(record.server.name, 40),
+    label: fit(hub.displayName(record), 40),
     icon: iconOf(state),
     value: fit(value, 40),
     color: colorOf(state),
   };
 }
 
-function overview(records, language) {
+function overview(hub, records, language) {
   const running = records.filter(
     (record) => record.state === 'running' && record.shownState !== 'unreachable',
   ).length;
-  const rows = records.map((record) => stateRow(record, language));
+  const rows = records.map((record) => stateRow(hub, record, language));
   const items =
     rows.length > 10
       ? [
@@ -265,18 +265,18 @@ async function get(hub, { settings, language = 'en' } = {}) {
     const [record] = hub.view(settings.device);
     return record ? single(hub, record, language, settings) : message(TEXT.unknown, language);
   }
-  return overview(hub.view(), language);
+  return overview(hub, hub.view(), language);
 }
 
 /** A button of the widget: a power order, then a toast. */
 async function action(hub, actionKey, params = {}) {
   if (!Object.keys(DONE_TEXT).includes(actionKey)) {
-    throw new ActionFailure(ACTION_TEXT.unknownServer);
+    throw new ActionFailure(ACTION_TEXT.unknownAction);
   }
   const record = await hub.power(params.server, actionKey, 'widget');
   const toast = {};
   for (const [language, text] of Object.entries(DONE_TEXT[actionKey])) {
-    toast[language] = fit(fill(text, { server: record.server.name }), 200);
+    toast[language] = fit(fill(text, { server: hub.displayName(record) }), 200);
   }
   return toast;
 }

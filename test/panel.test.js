@@ -92,6 +92,14 @@ test('the console: base64 lines, carriage returns removed, the next epoch', () =
   ]);
   assert.ok(page.lines.includes('[DAEMON] Server was told to stop'));
   assert.deepEqual(parseConsole({ epoch: 1, logs: '' }).lines, []);
+  const prompt = Buffer.from('> [DAEMON] Server killed\r\n\x1b[32m> stop\x1b[0m\r\n').toString(
+    'base64',
+  );
+  assert.deepEqual(parseConsole({ epoch: 1, logs: prompt }).lines, [
+    '> ',
+    '[DAEMON] Server killed',
+    '> stop',
+  ]);
 });
 
 test('a token is asked once, renewed before it expires, and once more on a 401', async () => {

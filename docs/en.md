@@ -6,7 +6,7 @@ unexpectedly, scene actions and a dashboard widget. At home or on a rented serve
 same.
 
 Tested against a real PufferPanel 3.0.9 (start, stop, restart, kill, console, a real crash, the
-players of a Minecraft server). Feedback welcome on
+players of a Minecraft server simulated by a fake game, not a real one). Feedback welcome on
 [GitHub](https://github.com/guim31/gladys-pufferpanel/issues).
 
 ## Requirements

@@ -6,7 +6,7 @@ Server startet oder unerwartet stoppt, Szenen-Aktionen und ein Dashboard-Widget.
 einem gemieteten Server: Die API ist dieselbe.
 
 Getestet mit einem echten PufferPanel 3.0.9 (Start, Stopp, Neustart, erzwungener Stopp, Konsole,
-ein echter Absturz, die Spieler eines Minecraft-Servers). Rückmeldungen gern auf
+ein echter Absturz, die Spieler eines von einem falschen Spiel simulierten Minecraft-Servers, kein echter). Rückmeldungen gern auf
 [GitHub](https://github.com/guim31/gladys-pufferpanel/issues).
 
 ## Voraussetzungen
