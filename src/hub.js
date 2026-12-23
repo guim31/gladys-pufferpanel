@@ -576,7 +576,7 @@ export class PanelHub {
       const restarted = state === 'running' && (exits?.length ?? 0) > 0 && starts > 0;
       if (crashed) {
         logger.info(
-          `${this.label(record)}: stopped unexpectedly${state === 'running' ? ', restarted by the panel' : ''}`,
+          `${this.label(record)}: stopped unexpectedly${state === 'running' && starts > 0 ? ', restarted by the panel' : ''}`,
         );
         await this.fire(TRIGGERS.SERVER_CRASHED, record);
       }
@@ -688,7 +688,8 @@ export class PanelHub {
     try {
       await this.gladys.publishSceneEvent(key, {
         device: deviceIds(this.gladys, record.server.id).device,
-        server: record.server.name,
+        // The name the user knows, as the widget shows it.
+        server: this.displayName(record),
         node: record.server.node,
       });
       this.resolved('scene-event');
