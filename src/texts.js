@@ -56,10 +56,10 @@ export const ERROR_TEXT = {
     es: 'panel inaccesible (¿dirección, puerto, red?)',
   },
   [ERROR_KINDS.TLS]: {
-    en: 'certificate not trusted (self-signed?)',
-    fr: 'certificat non reconnu (auto-signé ?)',
-    de: 'Zertifikat nicht vertrauenswürdig (selbstsigniert?)',
-    es: 'certificado no reconocido (¿autofirmado?)',
+    en: 'HTTPS failed (an http:// panel? a self-signed certificate?)',
+    fr: 'échec HTTPS (panneau en http:// ? certificat auto-signé ?)',
+    de: 'HTTPS fehlgeschlagen (Panel mit http://? selbstsigniert?)',
+    es: 'fallo HTTPS (¿panel en http://? ¿certificado autofirmado?)',
   },
   [ERROR_KINDS.AUTH]: {
     en: 'client ID or secret refused',

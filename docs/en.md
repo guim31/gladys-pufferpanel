@@ -117,8 +117,8 @@ red.
   new client in **Account → OAuth2 clients**.
 - **"panel unreachable"**: check the address and the port (8080 by default) from the Gladys
   machine; a panel behind a login page cannot be read.
-- **"certificate not trusted"**: turn on **Accept a self-signed certificate**, or use the public
-  address of the panel.
+- **"HTTPS failed"**: a panel in plain HTTP (the default) needs an address in `http://`; a panel
+  in HTTPS without a public certificate needs **Accept a self-signed certificate**.
 - **"not found on the panel (PufferPanel 3 needed)"**: a PufferPanel 2, or a server deleted.
 - **State "Unreachable"**: the panel answers but cannot reach the node of the server.
 - **No server in the Discovery tab**: your account sees no server.

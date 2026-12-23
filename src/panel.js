@@ -22,7 +22,7 @@ import { httpRequest } from './http.js';
 export const ERROR_KINDS = Object.freeze({
   /** No answer: wrong address, panel down, DNS, timeout. */
   UNREACHABLE: 'unreachable',
-  /** The HTTPS certificate does not verify. */
+  /** HTTPS failed: a certificate that does not verify, or a plain HTTP panel. */
   TLS: 'tls',
   /** The client id or secret is refused, or the token is. */
   AUTH: 'auth',
@@ -177,8 +177,9 @@ export function toPanelError(err, host) {
     return err;
   }
   const code = err?.code ?? err?.cause?.code;
-  if (TLS_CODES.has(code) || /certificate/i.test(String(err?.message))) {
-    return new PanelError(ERROR_KINDS.TLS, `${host}: certificate not trusted`);
+  // EPROTO: HTTPS sent to a panel that speaks plain HTTP (checked).
+  if (TLS_CODES.has(code) || code === 'EPROTO' || /certificate/i.test(String(err?.message))) {
+    return new PanelError(ERROR_KINDS.TLS, `${host}: HTTPS failed (${code ?? 'certificate'})`);
   }
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
     return new PanelError(ERROR_KINDS.UNREACHABLE, `${host}: name not found`);

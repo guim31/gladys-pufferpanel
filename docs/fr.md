@@ -126,8 +126,8 @@ raison en rouge.
   nouveau client dans **Compte → Clients OAuth2**.
 - **« panneau injoignable »** : vérifiez l'adresse et le port (8080 par défaut) depuis la machine de
   Gladys ; un panneau derrière une page de connexion ne peut pas être lu.
-- **« certificat non reconnu »** : activez **Accepter un certificat auto-signé**, ou utilisez
-  l'adresse publique du panneau.
+- **« échec HTTPS »** : un panneau en HTTP simple (par défaut) demande une adresse en `http://` ;
+  un panneau en HTTPS sans certificat public demande **Accepter un certificat auto-signé**.
 - **« introuvable sur le panneau (PufferPanel 3 requis) »** : un PufferPanel 2, ou un serveur
   supprimé.
 - **État « Injoignable »** : le panneau répond mais ne joint pas le nœud du serveur.

@@ -125,8 +125,8 @@ su motivo en rojo.
   un nuevo cliente en **Cuenta → Clientes OAuth2**.
 - **«panel inaccesible»**: compruebe la dirección y el puerto (8080 por defecto) desde la máquina de
   Gladys; un panel detrás de una página de inicio de sesión no se puede leer.
-- **«certificado no reconocido»**: active **Aceptar un certificado autofirmado**, o use la dirección
-  pública del panel.
+- **«fallo HTTPS»**: un panel en HTTP simple (por defecto) necesita una dirección en `http://`; un
+  panel en HTTPS sin certificado público necesita **Aceptar un certificado autofirmado**.
 - **«no encontrado en el panel (se necesita PufferPanel 3)»**: un PufferPanel 2, o un servidor
   eliminado.
 - **Estado «Inaccesible»**: el panel responde pero no alcanza el nodo del servidor.

@@ -127,8 +127,9 @@ seinen Grund in Rot.
   Erstelle einen neuen Client unter **Konto → OAuth2-Clients**.
 - **„Panel nicht erreichbar“**: Prüfe Adresse und Port (standardmäßig 8080) vom Gladys-Rechner aus;
   ein Panel hinter einer Anmeldeseite kann nicht gelesen werden.
-- **„Zertifikat nicht vertrauenswürdig“**: Aktiviere **Selbstsigniertes Zertifikat akzeptieren**
-  oder nutze die öffentliche Adresse des Panels.
+- **„HTTPS fehlgeschlagen“**: Ein Panel mit einfachem HTTP (Standard) braucht eine Adresse mit
+  `http://`; ein Panel mit HTTPS ohne öffentliches Zertifikat braucht **Selbstsigniertes Zertifikat
+  akzeptieren**.
 - **„im Panel nicht gefunden (PufferPanel 3 nötig)“**: ein PufferPanel 2 oder ein gelöschter Server.
 - **Zustand „Unerreichbar“**: Das Panel antwortet, erreicht aber den Node des Servers nicht.
 - **Kein Server im Tab Entdecken**: Dein Konto sieht keinen Server.
