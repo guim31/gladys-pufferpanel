@@ -1,0 +1,10 @@
+{
+  "note": "POST /console to a stopped server",
+  "status": 500,
+  "body": {
+    "error": {
+      "msg": "server offline",
+      "code": "ErrServerOffline"
+    }
+  }
+}

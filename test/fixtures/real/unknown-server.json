@@ -1,0 +1,5 @@
+{
+  "note": "GET /api/servers/<unknown>/status",
+  "status": 404,
+  "body": ""
+}

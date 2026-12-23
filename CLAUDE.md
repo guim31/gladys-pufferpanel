@@ -31,16 +31,23 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          SDK wiring only (src/app.js registers the handlers)
+src/app.js                        every SDK handler, registered before connect()
+src/hub.js                        the reading timer, records, crash detection, orders, publishing
+src/panel.js                      PufferPanel 3 client: OAuth2 token, servers, status, stats, query, console
+src/http.js                       the only network function (node:http/https, self-signed per request)
+src/devices.js                    one device per server: features, names, states
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/widgets.js                    the `servers` widget (manifest `widgets`)
+src/texts.js                      every text sent to Gladys, four languages, ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+test/                             node --test, the SDK's fake Gladys + test/helpers/fakePanel.js
+test/fixtures/real                real answers of PufferPanel 3.0.9 (anonymized)
+test/real/real-panel.test.js      `npm run test:real`: the whole scenario against a real panel
+tools/setup-real-panel.sh         a throwaway PufferPanel 3 in Docker for test:real (outside test/:
+                                  `node --test` runs every .js/.mjs file under test/)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +266,35 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## PufferPanel (vérifié sur la 3.0.9, 23/12/2026)
+
+- **API** : `/api/servers…` du panneau, qui relaie vers `/daemon/server/<id>/…` du nœud. Jeton par
+  `POST /oauth2/token` (formulaire `client_credentials`, `expires_in` 3600) ; un client se crée dans
+  Compte → Clients OAuth2 (`POST /api/self/oauth2` avec une session, réponse `client_id` /
+  `client_secret`). Mauvais secret : 400 `invalid_client` ; id inconnu : 400 `invalid_request`
+  « record not found » ; jeton faux : 401 **corps vide** ; serveur inconnu : 404 corps vide.
+- `status` → `{ running, installing }` ; `stats` → `{ cpu, memory }` (CPU en % d'un cœur, mémoire
+  RSS en octets) ; `HEAD …/query` → 202 si le panneau sait interroger les joueurs (type de requête
+  `minecraft`, Server List Ping vers l'IP/port des données du serveur), 204 sinon ; `GET …/query`
+  → `{ minecraft: { numPlayers, maxPlayers, version, players[] } }`, 204 si arrêté.
+- `GET …/console?time=<µs>` : `epoch` en **microsecondes** (horloge du panneau), `logs` en
+  **base64** (Go `[]byte`), lignes en `\r\n` pour la sortie du jeu. Un `time` très grand
+  (9e15) ne rend que l'epoch : c'est le point de départ. Mémoire tampon de 50 Ko par serveur.
+- Lignes du démon : `[DAEMON] Starting server`, `[DAEMON] Server was told to stop`,
+  `[DAEMON] Server killed`, `[DAEMON] Running post-execution steps` (fin du processus). **La ligne
+  de fin arrive un instant après** que `status` passe à `running: false` : un arrêt vu sans sa
+  ligne de fin est compté aussitôt, et la ligne tardive sautée (`skipExit`).
+- Commande console à un serveur arrêté : 500 `ErrServerOffline`. `stop` d'un serveur arrêté : 202
+  sans effet ; `restart` d'un serveur arrêté le démarre.
+- **Course du panneau** : un `start` (ou le start d'un `restart`) envoyé une seconde après la fin
+  d'une exécution échoue côté panneau (« Error restarting server: server running ») tout en
+  répondant 202 (vu aussi sur un `restart` 5 s après un démarrage) : `retryStart` renvoie un
+  `start` une fois, 4 s après l'ordre, si le serveur est toujours arrêté.
+- Image Docker officielle sans Docker ni bash : `PUFFER_PLATFORM=` (vide) pour démarrer sans
+  socket Docker, `PUFFER_DOCKER_DISALLOWHOST=false` et `PUFFER_SECURITY_DISABLEUNSHARE=true` pour
+  l'environnement `host`, un `/bin/bash` qui relaie à `sh`, et une commande sans guillemets (le
+  panneau la passe par découpage en mots : d'où le script `game.sh`). L'IP d'une requête Minecraft
+  doit être une IP ou un FQDN. Tout cela est dans `tools/setup-real-panel.sh`.
+- PufferPanel 2 avait d'autres routes (`/proxy/daemon/server/…`) : non pris en charge, chaque
+  serveur affiche « introuvable (PufferPanel 3 requis) ».

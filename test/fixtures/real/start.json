@@ -1,0 +1,5 @@
+{
+  "note": "POST /start (also /stop, /restart): 202, empty",
+  "status": 202,
+  "body": ""
+}

@@ -1,0 +1,8 @@
+{
+  "note": "cpu in % of one core, memory = RSS in bytes",
+  "status": 200,
+  "body": {
+    "cpu": 99.9041746131238,
+    "memory": 1019904
+  }
+}

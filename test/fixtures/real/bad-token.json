@@ -1,0 +1,5 @@
+{
+  "note": "GET /api/servers with an expired or wrong token",
+  "status": 401,
+  "body": ""
+}

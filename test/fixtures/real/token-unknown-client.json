@@ -1,0 +1,8 @@
+{
+  "note": "POST /oauth2/token, unknown client id",
+  "status": 400,
+  "body": {
+    "error": "invalid_request",
+    "error_description": "record not found"
+  }
+}
